@@ -8,6 +8,27 @@ nav_order: 13
 These rules are for coding agents (and scripts) that drive a molab box through
 molab-slurm. People at a terminal should follow them too.
 
+## Give the agent a box name, not the token
+
+The token is a shell on the box, and anything pasted into an agent's
+conversation stays in its transcript and logs. molab's connect snippet is
+written to be pasted into an agent, token included; molab-slurm does not need
+that. The user saves the box in their own terminal, not through the agent:
+
+```bash
+molab-slurm init <url> "$(pbpaste)" --name gpu   # macOS: the token copied from molab's snippet, never on screen
+```
+
+or copies the line that `mos.init_command(name="gpu")` shows in a cell of the
+session's notebook (token hidden, copy button) and runs it. Then they tell the
+agent to use box `gpu`. Every command reads the token from
+`~/.config/molab-slurm/config.json`, so it never enters the conversation.
+
+An agent with a shell can still read that file, so this keeps the token out of
+transcripts rather than out of the agent's reach. If your agent supports deny
+rules, deny it reads of `~/.config/molab-slurm/`. A token dies with its
+session: end a session whose token was exposed.
+
 ## Every call runs in the notebook kernel
 
 A molab-slurm command is not a cheap status query. Each one lists the notebook
@@ -90,9 +111,10 @@ session's:
 
 `HTTP 410 listing sessions` means the session has ended. Do not retry in a loop
 and do not try to recreate it: sessions are started by the user in molab
-([Sessions and recovery](sessions.md)). Tell the user, ask for the new connect
-snippet, run `molab-slurm init` with it, check `molab-slurm sinfo` (especially
-that the GPU is there), rerun the project's setup and resubmit only the steps
+([Sessions and recovery](sessions.md)). Tell the user, and ask them to start a
+new session and run `molab-slurm init` with its URL and token and the same
+`--name` themselves (see [above](#give-the-agent-a-box-name-not-the-token)).
+Then check `molab-slurm sinfo` (especially that the GPU is there), rerun the project's setup and resubmit only the steps
 whose results were not copied off.
 
 ## Heavy work stays out of the notebook

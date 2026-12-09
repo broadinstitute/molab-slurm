@@ -28,8 +28,9 @@ Full rules and the reasons: `docs/ai-agents.md`. In short:
   (`nproc` / `os.cpu_count()` give the host's count). Size thread pools and memory from the real numbers.
   Jobs get `SLURM_CPUS_PER_TASK`, and `OMP_NUM_THREADS` / `NUMBA_NUM_THREADS` unless already set, from `-c N`
   or the box's `init --cpus` (default 4); set other libraries' thread counts yourself, or use `taskset`.
-- `HTTP 410 listing sessions`: the session is gone. Ask the user for a new connect snippet; sessions are
-  started only by the user in molab.
+- `HTTP 410 listing sessions`: the session is gone. Ask the user to start a new one in molab and run
+  `molab-slurm init` with its URL and token themselves; work with the box name, and never ask for the token
+  or the connect snippet (it carries the token).
 - No long work in notebook cells or long `execute` requests: it blocks the kernel every call goes through.
 
 ## Working on this repository
