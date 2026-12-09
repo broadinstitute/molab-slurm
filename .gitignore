@@ -6,3 +6,4 @@ build/
 .pytest_cache/
 # never commit a saved box: it holds a token
 config.json
+.DS_Store
