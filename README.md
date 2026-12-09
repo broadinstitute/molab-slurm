@@ -65,6 +65,22 @@ Start with the [tutorials](https://broadinstitute.github.io/molab-slurm/tutorial
 scripts that drive a box: read
 [For AI agents](https://broadinstitute.github.io/molab-slurm/ai-agents.html).
 
+## Intended use
+
+molab-slurm exists to stop an agent's requests from interrupting work that is
+running in a molab session. marimo interrupts the notebook kernel when a request
+times out or disconnects, so a long run inside the kernel (a training loop in a
+cell, say) stops when an agent's check gives up. molab-slurm runs that work as
+jobs outside the kernel and keeps its own requests short, so checking on a job
+does not stop it.
+
+It is not a way to schedule long jobs on the notebook kernel: nothing long runs
+in the kernel, and jobs live only as long as the session you started.
+
+Use it within molab's terms of service and the limits of your session. Using
+molab-slurm to break those terms or to get around molab's limits is improper
+use; it is not what the tool is for, and the authors do not support it.
+
 ## Install
 
 Installing gives you one command, `molab-slurm`:
