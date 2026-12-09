@@ -21,7 +21,7 @@ nav_order: 9
 A molab box accepts no inbound connections except its marimo notebook
 server. That server exposes `POST /api/kernel/execute`, which runs Python in
 the kernel's scratchpad and streams stdout back as server-sent events — the
-same API the marimo-pair skill uses. Every molab-slurm command is one or a few such
+same API `marimo pair execute` uses. Every molab-slurm command is one or a few such
 requests: a short snippet, parameters passed as JSON (never spliced into the
 code as text), one marked JSON line back.
 

@@ -152,13 +152,20 @@ def test_put_goes_through_the_kernel_without_the_file_api(tmp_path, small_parts,
 
 
 class Server:
-    """Answers POST /api/files/create with `status` and `reply`, and keeps what it was sent."""
+    """Answers POST /api/files/create with `status` and `reply` (and lists one session), and keeps what it was sent."""
 
     def __init__(self, status=200, reply=None):
         self.status, self.reply, self.got = status, reply, {}
         outer = self
 
         class Handler(BaseHTTPRequestHandler):
+            def do_GET(self):  # /api/sessions, which Remote lists first
+                data = json.dumps({"s": {"filename": "nb.py"}}).encode()
+                self.send_response(200)
+                self.send_header("Content-Length", str(len(data)))
+                self.end_headers()
+                self.wfile.write(data)
+
             def do_POST(self):
                 body = self.rfile.read(int(self.headers["Content-Length"]))
                 outer.got = {"path": self.path, "headers": dict(self.headers), "body": body}

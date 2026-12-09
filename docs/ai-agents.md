@@ -11,7 +11,7 @@ molab-slurm. People at a terminal should follow them too.
 ## Every call runs in the notebook kernel
 
 A molab-slurm command is not a cheap status query. Each one lists the notebook
-server's sessions (`GET /api/sessions`, skipped when you pass `--session`) and
+server's sessions (`GET /api/sessions`) and
 then POSTs one or more Python snippets to `/api/kernel/execute`, which run in
 the **notebook kernel's scratchpad** (see [How it works](how-it-works.md)).
 `squeue`, `sacct`, `tail`, `put` and each of `wait`'s checks are all kernel executions.

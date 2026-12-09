@@ -14,6 +14,9 @@ nav_order: 11
 | `cannot reach ...` / connection refused | The session is gone. [Start a new one yourself](sessions.md) and `molab-slurm init` its URL. |
 | `no active notebook session` | The notebook server is up but no notebook is open. Open it in a browser. |
 | `several sessions on this server` | More than one notebook is open on that server; pass `--session ID`. |
+| `no session 'ID' on this server` | The `--session` you passed is not open any more. The message lists the sessions that are; pick one. |
+| `HTTP 404 from the kernel API: Invalid stable session id: ...` | The notebook was closed or reopened between molab-slurm finding the session and running the call. Run the command again: it looks the session up afresh. |
+| `HTTP 4xx from the kernel API: ...` (other) | The notebook server refused the call and says why after the colon. |
 | `reply truncated ... (the kernel caps one reply at ~1 MB)` | A reply exceeded the kernel API's limit. molab-slurm moves data in 512 KB pieces; if you see this, it is a bug — please report it. |
 | `put`: `HTTP 413 uploading N MB; sending it again in M MB parts` | molab's proxy refused a part as too large, or (`lost the connection ...`) dropped it. `put` sends it again at half the size by itself; a second failure on the same part stops the `put`, which removes what it sent. |
 | `put`: `... from the server's file upload; sending FILE through the kernel instead` | The notebook server has no usable file upload (an older marimo). `put` still works, through the kernel API, up to 64 MB; move larger files through a bucket. |

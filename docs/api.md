@@ -291,7 +291,9 @@ molab-slurm: no box named 'cpu' (known: gpu)
 
 `--session ID`, the other option that goes before the command, picks the
 notebook session when more than one notebook is open on the server (see
-[Troubleshooting](troubleshooting.md)).
+[Troubleshooting](troubleshooting.md)). It takes either id the server lists for
+a session, including the stable id that newer marimo versions list, which
+survives the browser reconnecting.
 
 ### Environment variables molab-slurm reads
 

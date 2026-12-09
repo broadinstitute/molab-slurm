@@ -2,8 +2,8 @@
 
 There is no ssh into a molab sandbox. The open notebook's server exposes
 `POST /api/kernel/execute`, which runs Python in the kernel's scratchpad and
-streams stdout/stderr back as server-sent events (the API the marimo-pair
-skill uses). Every molab-slurm command is a short Python snippet sent this way;
+streams stdout/stderr back as server-sent events (the API `marimo pair execute`
+uses). Every molab-slurm command is a short Python snippet sent this way;
 the snippet prints one marked JSON line, which is the reply.
 
 Keep calls SHORT. A request that runs for minutes has come back empty (the
@@ -81,9 +81,12 @@ class Remote:
         self.headers = {"User-Agent": "molab-slurm"}
         if token:
             self.headers["Authorization"] = f"Bearer {token}"
-        self.session = session or self._only_session()
+        # (header, value): newer marimo lists each session's stable id, which survives browser reconnects
+        # and is what `marimo pair execute` sends; older servers know only the per-connection id.
+        self.session = self._pick_session(session)
 
-    def _only_session(self) -> str:
+    def _pick_session(self, chosen: str | None) -> tuple[str, str]:
+        """The notebook session to run in: the only one, or `chosen` by either of its ids."""
         req = urllib.request.Request(f"{self.base}/api/sessions", headers=self.headers)
         try:
             with urllib.request.urlopen(req, timeout=30, context=TLS) as r:
@@ -94,10 +97,15 @@ class Remote:
             raise RemoteError(f"cannot reach {self.base}: {e.reason}") from e
         if not sessions:
             raise RemoteError("no active notebook session: open the notebook in a browser first")
-        if len(sessions) > 1:
-            names = ", ".join(f"{k} ({v.get('filename', '')})" for k, v in sessions.items())
+        names = ", ".join(f"{v.get('session_id') or k} ({v.get('filename', '')})" for k, v in sessions.items())
+        found = [(k, v) for k, v in sessions.items() if not chosen or chosen in (k, v.get("session_id"))]
+        if not found:
+            raise RemoteError(f"no session {chosen!r} on this server: {names}")
+        if len(found) > 1:
             raise RemoteError(f"several sessions on this server, pick one with --session: {names}")
-        return next(iter(sessions))
+        key, info = found[0]
+        stable = info.get("session_id")
+        return ("Marimo-Stable-Session-Id", stable) if stable else ("Marimo-Session-Id", key)
 
     def call(self, code: str, timeout: float = 120):
         """Run `code` in the kernel's scratchpad; return the JSON it replied with."""
@@ -105,7 +113,7 @@ class Remote:
         headers = {
             **self.headers,
             "Content-Type": "application/json",
-            "Marimo-Session-Id": self.session,
+            self.session[0]: self.session[1],
         }
         req = urllib.request.Request(
             f"{self.base}/api/kernel/execute", data=body, headers=headers, method="POST"
@@ -129,7 +137,13 @@ class Remote:
                                 raise RemoteError(msg + "".join(err))
                             break
         except urllib.error.HTTPError as e:
-            raise RemoteError(f"HTTP {e.code} from the kernel API") from e
+            try:  # marimo says why in a JSON `detail`, e.g. a 404 when the notebook was reopened meanwhile
+                detail = json.load(e).get("detail")
+            except Exception:  # noqa: BLE001 -- a proxy's error page, an empty body: the status alone
+                detail = None
+            if detail and not isinstance(detail, str):
+                detail = json.dumps(detail)
+            raise RemoteError(f"HTTP {e.code} from the kernel API" + (f": {detail}" if detail else "")) from e
         except (urllib.error.URLError, TimeoutError, ConnectionError) as e:
             raise RemoteError(f"lost the connection to {self.base}: {e}") from e
         text = "".join(out)
